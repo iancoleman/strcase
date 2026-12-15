@@ -27,6 +27,7 @@ package strcase
 
 import (
 	"strings"
+	"unicode"
 )
 
 // ToSnake converts a string to snake_case
@@ -67,34 +68,33 @@ func ToScreamingDelimited(s string, delimiter uint8, ignore string, screaming bo
 	s = strings.TrimSpace(s)
 	n := strings.Builder{}
 	n.Grow(len(s) + 2) // nominal 2 bytes of extra space for inserted delimiters
-	for i, v := range []byte(s) {
-		vIsCap := v >= 'A' && v <= 'Z'
-		vIsLow := v >= 'a' && v <= 'z'
+	runes := []rune(s)
+	for i, v := range runes {
+		vIsCap := unicode.IsUpper(v)
+		vIsLow := unicode.IsLower(v)
 		if vIsLow && screaming {
-			v += 'A'
-			v -= 'a'
+			v = unicode.ToUpper(v)
 		} else if vIsCap && !screaming {
-			v += 'a'
-			v -= 'A'
+			v = unicode.ToLower(v)
 		}
 
 		// treat acronyms as words, eg for JSONData -> JSON is a whole word
-		if i+1 < len(s) {
-			next := s[i+1]
+		if i+1 < len(runes) {
+			next := runes[i+1]
 			vIsNum := v >= '0' && v <= '9'
-			nextIsCap := next >= 'A' && next <= 'Z'
-			nextIsLow := next >= 'a' && next <= 'z'
+			nextIsCap := unicode.IsUpper(next)
+			nextIsLow := unicode.IsLower(next)
 			nextIsNum := next >= '0' && next <= '9'
 			// add underscore if next letter case type is changed
 			if (vIsCap && (nextIsLow || nextIsNum)) || (vIsLow && (nextIsCap || nextIsNum)) || (vIsNum && (nextIsCap || nextIsLow)) {
-				prevIgnore := ignore != "" && i > 0 && strings.ContainsAny(string(s[i-1]), ignore)
+				prevIgnore := ignore != "" && i > 0 && strings.ContainsRune(ignore, runes[i-1])
 				if !prevIgnore {
 					if vIsCap && nextIsLow {
-						if prevIsCap := i > 0 && s[i-1] >= 'A' && s[i-1] <= 'Z'; prevIsCap {
+						if prevIsCap := i > 0 && unicode.IsUpper(runes[i-1]); prevIsCap {
 							n.WriteByte(delimiter)
 						}
 					}
-					n.WriteByte(v)
+					n.WriteRune(v)
 					if vIsLow || vIsNum || nextIsNum {
 						n.WriteByte(delimiter)
 					}
@@ -103,11 +103,11 @@ func ToScreamingDelimited(s string, delimiter uint8, ignore string, screaming bo
 			}
 		}
 
-		if (v == ' ' || v == '_' || v == '-' || v == '.') && !strings.ContainsAny(string(v), ignore) {
+		if (v == ' ' || v == '_' || v == '-' || v == '.') && !strings.ContainsRune(ignore, v) {
 			// replace space/underscore/hyphen/dot with delimiter
 			n.WriteByte(delimiter)
 		} else {
-			n.WriteByte(v)
+			n.WriteRune(v)
 		}
 	}
 
