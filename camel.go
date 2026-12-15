@@ -27,6 +27,7 @@ package strcase
 
 import (
 	"strings"
+	"unicode"
 )
 
 // Converts a string to CamelCase
@@ -44,30 +45,27 @@ func toCamelInitCase(s string, initCase bool) string {
 	n.Grow(len(s))
 	capNext := initCase
 	prevIsCap := false
-	for i, v := range []byte(s) {
-		vIsCap := v >= 'A' && v <= 'Z'
-		vIsLow := v >= 'a' && v <= 'z'
+	for i, v := range s {
+		vIsCap := unicode.IsUpper(v)
+		vIsLow := unicode.IsLower(v)
 		if capNext {
 			if vIsLow {
-				v += 'A'
-				v -= 'a'
+				v = unicode.ToUpper(v)
 			}
 		} else if i == 0 {
 			if vIsCap {
-				v += 'a'
-				v -= 'A'
+				v = unicode.ToLower(v)
 			}
 		} else if prevIsCap && vIsCap && !hasAcronym {
-			v += 'a'
-			v -= 'A'
+			v = unicode.ToLower(v)
 		}
 		prevIsCap = vIsCap
 
 		if vIsCap || vIsLow {
-			n.WriteByte(v)
+			n.WriteRune(v)
 			capNext = false
 		} else if vIsNum := v >= '0' && v <= '9'; vIsNum {
-			n.WriteByte(v)
+			n.WriteRune(v)
 			capNext = true
 		} else {
 			capNext = v == '_' || v == ' ' || v == '-' || v == '.'

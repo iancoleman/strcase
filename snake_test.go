@@ -268,3 +268,15 @@ func benchmarkSnakeTest(b *testing.B, fn func(testing.TB)) {
 		fn(b)
 	}
 }
+
+func TestToSnakeUnicode(t *testing.T) {
+	if got := ToSnake("hélloWorld"); got != "héllo_world" {
+		t.Errorf("ToSnake = %q, want %q", got, "héllo_world")
+	}
+	if got := ToScreamingSnake("hélloWorld"); got != "HÉLLO_WORLD" {
+		t.Errorf("ToScreamingSnake = %q, want %q", got, "HÉLLO_WORLD")
+	}
+	if got := ToSnake("ÄpfelKuchen"); got != "äpfel_kuchen" {
+		t.Errorf("ToSnake = %q, want %q", got, "äpfel_kuchen")
+	}
+}

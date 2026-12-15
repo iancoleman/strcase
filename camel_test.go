@@ -168,3 +168,19 @@ func benchmarkCamelTest(b *testing.B, fn func(testing.TB)) {
 		fn(b)
 	}
 }
+
+func TestToCamelUnicode(t *testing.T) {
+	cases := map[string]string{
+		"hélloWorld":   "HélloWorld",
+		"Äpfel Kuchen": "ÄpfelKuchen",
+		"über_cool":    "ÜberCool",
+	}
+	for in, want := range cases {
+		if got := ToCamel(in); got != want {
+			t.Errorf("ToCamel(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := ToLowerCamel("HélloWorld"); got != "hélloWorld" {
+		t.Errorf("ToLowerCamel(%q) = %q, want %q", "HélloWorld", got, "hélloWorld")
+	}
+}
